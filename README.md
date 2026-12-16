@@ -14,6 +14,7 @@ A collection of high-performance utility scripts for system maintenance, backup 
 - [recreate-mac-shell.sh (Mac zsh Prompt Setup)](#7-recreate-mac-shellsh---mac-zsh-prompt-setup)
 - [storage/setup-data-drive.sh (Encrypted Archive HDD Setup)](#8-storagesetup-data-drivesh---encrypted-archive-hdd-setup)
 - [storage/system-backup.sh (Whole-System restic Backup)](#9-storagesystem-backupsh---whole-system-restic-backup), incl. smallrig and `setup-backup-disk.sh`
+- [storage/hermes-db-snapshot.py (Hermes in Déjà Dup)](#10-storagehermes-db-snapshotpy---hermes-in-déjà-dup)
 - [Getting Started](#getting-started)
 
 ---
@@ -398,6 +399,22 @@ sudo bash storage/system-backup.sh install                # then the backup, exa
 Recovery works like bigrig's rows above, minus the len-linux row: if smallrig's root NVMe and backup disk both die, there is no other copy. smallrig's guide is `/srv/backup/README-RESTORE.txt`, and it covers the unencrypted disk (no passphrase or LUKS steps).
 
 ---
+
+## 🧠 10. `storage/hermes-db-snapshot.py` - Hermes in Déjà Dup
+
+sb-linux (where Hermes and Hem run) is backed up by Déjà Dup: `$HOME` to its SD card, with restic underneath. This script makes that backup fit for Hermes:
+
+- **Consistent databases.** Déjà Dup copies files as they are, and Hermes writes to `~/.hermes/state.db` (every chat) all the time, so a backup can hold a half-written, corrupt copy. Déjà Dup now runs this script before every backup (its hidden `custom-tool-setup` hook): each SQLite database under `~/.hermes` is copied with SQLite's backup API, checked, and put in `~/hermes-db-snapshot/`. The live `state.db` is left out of the backup, so if its copy fails, the script exits non-zero and Déjà Dup skips that backup and reports it.
+- **Excludes** for what a Hermes update reinstalls and rewrites: `.hermes/{tools,installs,cache,node}` and `hermes-agent`'s `node_modules`, `venv` and `.cache`. These made each update gigabytes of new backup data, which filled the SD card.
+- **Daily, kept 90 days** (was every 2 days, kept forever).
+
+```bash
+python3 storage/hermes-db-snapshot.py install   # once, as yourself (no sudo): ~/.local/bin + Déjà Dup settings
+cat ~/hermes-db-snapshot/last-run.txt           # what the last backup's copy did
+```
+
+**Restore after a rebuild:** restore `$HOME` with Déjà Dup, then, with Hermes stopped, `cp ~/hermes-db-snapshot/state.db ~/.hermes/state.db` and delete any `state.db-wal`/`state.db-shm` beside it. Then reinstall Hermes over its config (`tools/`, `installs/` and the dependencies come back with it), and run `pnpm install` in `~/code/hermes-webapp`.
+
 
 ## ⚙️ Getting Started
 
