@@ -15,6 +15,7 @@ A collection of high-performance utility scripts for system maintenance, backup 
 - [storage/setup-data-drive.sh (Encrypted Archive HDD Setup)](#8-storagesetup-data-drivesh---encrypted-archive-hdd-setup)
 - [storage/system-backup.sh (Whole-System restic Backup)](#9-storagesystem-backupsh---whole-system-restic-backup), incl. smallrig and `setup-backup-disk.sh`
 - [storage/hermes-db-snapshot.py (Hermes in Déjà Dup)](#10-storagehermes-db-snapshotpy---hermes-in-déjà-dup)
+- [storage/pull-backup.sh (sb-linux's Backup, Fetched by len-linux)](#11-storagepull-backupsh---sb-linuxs-backup-fetched-by-len-linux)
 - [Getting Started](#getting-started)
 
 ---
@@ -414,6 +415,26 @@ cat ~/hermes-db-snapshot/last-run.txt           # what the last backup's copy di
 ```
 
 **Restore after a rebuild:** restore `$HOME` with Déjà Dup, then, with Hermes stopped, `cp ~/hermes-db-snapshot/state.db ~/.hermes/state.db` and delete any `state.db-wal`/`state.db-shm` beside it. Then reinstall Hermes over its config (`tools/`, `installs/` and the dependencies come back with it), and run `pnpm install` in `~/code/hermes-webapp`.
+
+
+## 🛰️ 11. `storage/pull-backup.sh` - sb-linux's Backup, Fetched by len-linux
+
+A second copy of sb-linux's Déjà Dup backup, on len-linux, in case sb-linux and the SD card in it are lost together. len-linux fetches it, unlike bigrig, which pushes its own: sb-linux runs an AI agent with a shell, and that agent must hold no key to another machine.
+
+- **Read-only key.** It is root-only on len-linux, and sb-linux accepts it for reading files and nothing else. Nothing on sb-linux can reach the copy, and deleting the backup there does not delete it here.
+- **Where:** `/home/backup-sb-linux`, root-only, with a password of its own (in the password manager).
+- **When:** 05:30 nightly, tried twice more if it fails. Keeps 7 daily / 4 weekly / 6 monthly / 1 yearly. Sundays: prune, verify 5%, and check that Hermes' databases open from the copy.
+- **Warning in Hem.** len-linux sends back a small report through a second key that can only drop one off (`backup-copy-report.py`). The Hermes job "Backup copy on len-linux" (`backup-copy-check.py`, 08:00) fails when the copy failed, when no report came, or when sb-linux has not backed itself up for 36 hours.
+
+```bash
+sudo bash pull-backup.sh install     # on len-linux: everything, then the first copy (idempotent)
+sudo pull-backup status              # snapshots, last success, next run
+sudo pull-backup restore-test        # check that the databases open
+```
+
+On sb-linux, `backup-copy-report.py` is `~/.local/bin/backup-copy-report`, `backup-copy-check.py` is `~/.hermes/scripts/backup_copy_check.py`, and the two lines `install` prints go in `~/.ssh/authorized_keys`.
+
+**Restore:** see `~/restore/RESTORE.md` on sb-linux (it is in the backup too).
 
 
 ## ⚙️ Getting Started
