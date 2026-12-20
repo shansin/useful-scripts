@@ -15,7 +15,7 @@
 #   Source    Déjà Dup's restic repo on sb-linux's SD card (no password), over read-only SFTP.
 #   Copy      /home/backup-sb-linux/repo, root-only, with a password of its own. Not under
 #             /home/restic: bigrig's key can write there.
-#   Schedule  05:30, after sb-linux's backup (about 02:13) and bigrig's copy (04:45). A failed
+#   Schedule  03:50, after sb-linux's backup (03:40) and before bigrig's copy (04:10). A failed
 #             run is tried twice more. Keep 7 daily / 4 weekly / 6 monthly / 1 yearly.
 #   Report    After each run a small JSON goes back to sb-linux through a second key that can do
 #             nothing but drop it off (backup-copy-report.py). A Hermes job there
@@ -232,7 +232,7 @@ UNITFILE
 Description=Nightly copy of sb-linux's backup
 
 [Timer]
-OnCalendar=*-*-* 05:30:00
+OnCalendar=*-*-* 03:50:00
 Persistent=true
 AccuracySec=1min
 

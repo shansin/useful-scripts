@@ -327,7 +327,7 @@ Nightly [restic](https://restic.net) backup of the entire bigrig-linux root disk
 - **💯 Whole system**: `/` + `/boot/efi` on one filesystem: `/etc`, `/home` (including `~/.ssh`), Docker images and volumes, Ollama models, `/opt`. Skips swap, tmp, apt debs, Docker build cache, and `~/.cache` (except `huggingface`).
 - **🔑 Your password, or none**: `install` asks for a restic password. Your own is saved root-only (`/root/.config/restic/bigrig-linux.pass`, 0600) so nightly runs are unattended. Press Enter for none (`--insecure-no-password`), and the LUKS data disk's encryption plus root-only 0700 permissions still protect the repo.
 - **🧰 Restore kit + doomsday guide**: `Backups/README-RESTORE.txt` is a step-by-step "root NVMe died" walkthrough, regenerated every run with this machine's disks (model/serial/role), IDs and copy-paste live-USB commands. `Backups/bigrig-linux-restore/` holds a restic binary, the partition layout and package lists, so it works without internet. Keep a copy of the guide off the disk too.
-- **⏰ Hands-off**: systemd timer at 04:45 (after the app DB dumps), catches up after downtime, lowest CPU priority. Keeps 7 daily / 4 weekly / 6 monthly / 1 yearly. Sundays add prune + `restic check --read-data-subset=5%`.
+- **⏰ Hands-off**: systemd timer at 04:10 on bigrig and 04:30 on smallrig (after the app DB dumps), catches up after downtime, lowest CPU priority. Keeps 7 daily / 4 weekly / 6 monthly / 1 yearly. Sundays add prune + `restic check --read-data-subset=5%`.
 - **🛰️ Second copy on len-linux**: after each run, `restic copy` sends the new snapshots to a second repo on len-linux (SFTP over Tailscale, same password and retention), so the backups survive the data disk, or all of bigrig, dying. Root uses a dedicated key that len-linux only allows for SFTP, as a passwordless `restic` account: no shell, no commands, no forwarding. A failed copy never blocks the local backup: the run exits 1 and `status` flags it. Set `REMOTE_HOST=` (empty) in the config block to turn it off.
 
 ### 🚀 Usage
@@ -423,7 +423,7 @@ A second copy of sb-linux's Déjà Dup backup, on len-linux, in case sb-linux an
 
 - **Read-only key.** It is root-only on len-linux, and sb-linux accepts it for reading files and nothing else. Nothing on sb-linux can reach the copy, and deleting the backup there does not delete it here.
 - **Where:** `/home/backup-sb-linux`, root-only, with a password of its own (in the password manager).
-- **When:** 05:30 nightly, tried twice more if it fails. Keeps 7 daily / 4 weekly / 6 monthly / 1 yearly. Sundays: prune, verify 5%, and check that Hermes' databases open from the copy.
+- **When:** 03:50 nightly, tried twice more if it fails. Keeps 7 daily / 4 weekly / 6 monthly / 1 yearly. Sundays: prune, verify 5%, and check that Hermes' databases open from the copy.
 - **Warning in Hem.** len-linux sends back a small report through a second key that can only drop one off (`backup-copy-report.py`). The Hermes job "Backup copy on len-linux" (`backup-copy-check.py`, 08:00) fails when the copy failed, when no report came, or when sb-linux has not backed itself up for 36 hours.
 
 ```bash

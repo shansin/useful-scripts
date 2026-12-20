@@ -31,7 +31,7 @@
 #             Guide: <backup dir>/README-RESTORE.txt (copy in the kit as RESTORE.txt), a
 #             step-by-step "root NVMe died" walkthrough with this machine's disks, IDs
 #             and commands, regenerated on every run.
-#   Schedule  04:45 nightly (after the T3 03:30 / numz 04:15 DB dumps), catches up after
+#   Schedule  04:10 bigrig, 04:30 smallrig (after the T3 03:30 / numz 03:40 DB dumps), catches up after
 #             downtime.
 #             Lowest CPU priority. Keep 7 daily / 4 weekly / 6 monthly / 1 yearly.
 #             Sundays: prune + `restic check --read-data-subset=5%`.
@@ -52,13 +52,13 @@ case $NAME in
     DATA_MNT=/srv/data;   BACKUP_DIR=$DATA_MNT/Backups; DATA_LUKS=1; DATA_SHARE=data
     DATA_WORD="data disk"; DATA_DESC="8TB data disk"; DISK_SCRIPT=setup-data-drive.sh
     SKIP_MOUNTS=(srv/data scratch)   # mountpoints restic skips (--one-file-system)
-    SCHEDULE='*-*-* 04:45:00'
+    SCHEDULE='*-*-* 04:10:00'
     REMOTE_HOST=len-linux.encke-chicken.ts.net; REMOTE_USER=restic ;;
   smallrig-linux)  # 500GB laptop HDD: plain ext4, only holds this repo, set up by setup-backup-disk.sh
     DATA_MNT=/srv/backup; BACKUP_DIR=$DATA_MNT;         DATA_LUKS=0; DATA_SHARE=
     DATA_WORD="backup disk"; DATA_DESC="500GB backup disk"; DISK_SCRIPT=setup-backup-disk.sh
     SKIP_MOUNTS=(srv/backup)
-    SCHEDULE='*-*-* 04:45:00'
+    SCHEDULE='*-*-* 04:30:00'
     REMOTE_HOST=; REMOTE_USER= ;;    # local copy only, no second copy on len-linux
   *) echo "system-backup: no profile for host '$NAME' (add one to the config section)" >&2; exit 1 ;;
 esac
